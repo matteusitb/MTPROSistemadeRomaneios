@@ -974,7 +974,7 @@ export default function GridCubagem({ pacoteId }: { pacoteId: string; pacoteInde
 
               return (
                 <LinhaGridRow
-                  key={item.id}
+                  key={item.id || `item_${index}`}
                   item={item}
                   index={index}
                   tipoRomaneio={tipoRomaneio}

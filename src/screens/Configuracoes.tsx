@@ -957,8 +957,8 @@ export default function Configuracoes() {
 
                   {(backupConfig.backupHours && backupConfig.backupHours.length > 0) && (
                     <div className="flex flex-wrap gap-2 mt-1 p-3 bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 rounded-2xl">
-                      {backupConfig.backupHours.map(hr => (
-                        <div key={hr} className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-1.5 rounded-lg shadow-sm">
+                      {backupConfig.backupHours.map((hr, idx) => (
+                        <div key={`${hr || 'hr'}_${idx}`} className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-1.5 rounded-lg shadow-sm">
                           <Clock size={12} className="text-emerald-500" />
                           <span className="text-xs font-black text-slate-700 dark:text-slate-200">{hr}</span>
                           <button onClick={() => handleRemoverHorario(hr)} className="ml-1 text-slate-300 dark:text-slate-600 hover:text-red-500 transition-colors">

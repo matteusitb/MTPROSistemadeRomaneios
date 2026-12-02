@@ -606,7 +606,7 @@ export default function NovoRomaneio() {
         <div className="space-y-6">
           {pacotes.map((pacote, index) => (
             <CardPacote
-              key={pacote.id}
+              key={pacote.id || `pacote_novo_${index}`}
               pacoteId={pacote.id}
               numero={pacote.numero}
               especie={pacote.especie}

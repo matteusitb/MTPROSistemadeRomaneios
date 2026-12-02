@@ -160,11 +160,11 @@ export const ModalEtiquetaPacote: React.FC<ModalEtiquetaPacoteProps> = ({
             </div>
 
             <div className="max-h-60 overflow-y-auto space-y-2 custom-scrollbar pr-1">
-              {pacotes.map((p) => {
+              {pacotes.map((p, idx) => {
                 const isSelected = pacotesSelecionados.includes(p.numero_pacote);
                 return (
                   <div
-                    key={p.numero_pacote}
+                    key={p.numero_pacote ? `${p.numero_pacote}_${idx}` : `pkg_${idx}`}
                     onClick={() => handleTogglePacote(p.numero_pacote)}
                     className={`flex items-center justify-between p-3 rounded-2xl border transition-all cursor-pointer ${
                       isSelected

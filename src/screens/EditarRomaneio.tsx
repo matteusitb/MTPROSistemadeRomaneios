@@ -571,7 +571,7 @@ export default function EditarRomaneio() {
         <div className="space-y-6">
           {pacotes.map((pacote, index) => (
             <CardPacote
-              key={pacote.id}
+              key={pacote.id || `pacote_edit_${index}`}
               pacoteId={pacote.id}
               numero={pacote.numero}
               especie={pacote.especie}

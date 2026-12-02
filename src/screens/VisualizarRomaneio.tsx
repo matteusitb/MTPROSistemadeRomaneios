@@ -5,7 +5,7 @@ import {
   FileSpreadsheet, Tag, Ruler
 } from 'lucide-react';
 import Swal from 'sweetalert2';
-import { gerarPdfRomaneio, gerarPdfResumoConsolidado, gerarPdfResumoDetalhadoBitola } from '../utils/pdfGenerator';
+import { gerarPdfRomaneio, gerarPdfResumoConsolidado, gerarPdfResumoDetalhadoBitola, gerarPdfModeloPlanilha } from '../utils/pdfGenerator';
 import { motion } from 'framer-motion';
 import { ModalWhatsApp, WhatsAppIcon } from '../components/ModalWhatsApp';
 import { ModalEtiquetaPacote } from '../components/ModalEtiquetaPacote';
@@ -503,10 +503,10 @@ export default function VisualizarRomaneio() {
   const [whatsappModalAberto, setWhatsappModalAberto] = useState(false);
   const [etiquetaModalAberto, setEtiquetaModalAberto] = useState(false);
 
-  const gerarPDF = async () => {
+  const gerarPDF = async (modelo: 'padrao' | 'planilha' = 'padrao') => {
     try {
       const { value: pacotesSelecionados } = await Swal.fire({
-        title: 'Selecionar Pacotes para o PDF',
+        title: modelo === 'planilha' ? 'Selecionar Pacotes (Modelo Planilha)' : 'Selecionar Pacotes para o PDF',
         html: `
           <p class="text-[11px] text-slate-500 dark:text-slate-400 font-semibold mb-4 text-left leading-relaxed">
             Selecione quais pacotes farão parte deste PDF (útil para cargas parciais):
@@ -572,8 +572,11 @@ export default function VisualizarRomaneio() {
       setTimeout(() => {
         try {
           const pacotesFiltrados = pacotes.filter(p => pacotesSelecionados.includes(String(p.id)));
-          const pdfDoc = gerarPdfRomaneio(romaneio, pacotesFiltrados);
-          pdfDoc.download(`Romaneio_${romaneio.id.toString().padStart(4, '0')}.pdf`);
+          const pdfDoc = modelo === 'planilha'
+            ? gerarPdfModeloPlanilha(romaneio, pacotesFiltrados)
+            : gerarPdfRomaneio(romaneio, pacotesFiltrados);
+          const prefixo = modelo === 'planilha' ? 'Romaneio_Planilha_' : 'Romaneio_';
+          pdfDoc.download(`${prefixo}${romaneio.id.toString().padStart(4, '0')}.pdf`);
           Swal.close();
         } catch {
           Swal.fire({ icon: 'error', title: 'Erro', text: 'Falha ao gerar o PDF.', customClass: { popup: 'rounded-3xl' } });
@@ -679,11 +682,10 @@ export default function VisualizarRomaneio() {
               <button
                 type="button"
                 onClick={toggleExibirMetragensExtras}
-                className={`flex items-center gap-2 text-sm px-4 py-2.5 rounded-xl font-bold transition-all cursor-pointer ${
-                  exibirMetragensExtras
+                className={`flex items-center gap-2 text-sm px-4 py-2.5 rounded-xl font-bold transition-all cursor-pointer ${exibirMetragensExtras
                     ? 'bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50'
                     : 'bg-slate-100/50 text-slate-500 dark:bg-slate-800 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
-                }`}
+                  }`}
                 title={exibirMetragensExtras ? 'Ocultar ML/M²' : 'Exibir ML/M²'}
               >
                 <Ruler size={16} strokeWidth={2.5} /> {exibirMetragensExtras ? 'Ocultar ML/M²' : 'Exibir ML/M²'}
@@ -742,87 +744,86 @@ export default function VisualizarRomaneio() {
         <div className="flex flex-wrap gap-3">
           <button
             onClick={() => setAbaAtiva('resumo')}
-            className={`px-6 py-3 rounded-xl font-bold text-xs transition-all flex items-center gap-2 cursor-pointer ${
-              abaAtiva === 'resumo'
+            className={`px-6 py-3 rounded-xl font-bold text-xs transition-all flex items-center gap-2 cursor-pointer ${abaAtiva === 'resumo'
                 ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 shadow-lg shadow-slate-900/20 dark:shadow-none'
                 : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800'
-            }`}
+              }`}
           >
             📊 Consolidado
           </button>
-          {pacotes.map(pacote => (
-            <button
-              key={pacote.id}
-              onClick={() => setAbaAtiva(pacote.id)}
-              className={`px-6 py-3 rounded-xl font-bold text-xs transition-all flex items-center gap-2 cursor-pointer ${
-                abaAtiva === pacote.id
-                  ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/20 dark:shadow-none'
-                  : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800'
-              }`}
-            >
-              📦 Pacote {pacote.numero_pacote} ({Number(pacote.total_m3).toFixed(3)} m³)
-            </button>
-          ))}
-          <button
-            onClick={() => setAbaAtiva('todos')}
-            className={`px-6 py-3 rounded-xl font-bold text-xs transition-all flex items-center gap-2 cursor-pointer ${
-              abaAtiva === 'todos'
-                ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20 dark:shadow-none'
-                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800'
+            {
+              pacotes.map((pacote, idx) => (
+                <button
+                  key={pacote.id || `tab_pct_${pacote.numero_pacote}_${idx}`}
+                  onClick={() => setAbaAtiva(pacote.id)}
+                  className={`px-6 py-3 rounded-xl font-bold text-xs transition-all flex items-center gap-2 cursor-pointer ${abaAtiva === pacote.id
+                      ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/20 dark:shadow-none'
+                      : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800'
+                    }`}
+                >
+                  📦 Pacote {pacote.numero_pacote} ({Number(pacote.total_m3).toFixed(3)} m³)
+                </button>
+              ))
+            }
+            < button
+            onClick = {() => setAbaAtiva('todos')}
+          className={`px-6 py-3 rounded-xl font-bold text-xs transition-all flex items-center gap-2 cursor-pointer ${abaAtiva === 'todos'
+              ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20 dark:shadow-none'
+              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800'
             }`}
           >
-            📂 Todos
-          </button>
-        </div>
-
-        {/* Conteúdo da Aba Consolidado */}
-        {abaAtiva === 'resumo' && pacotes.length > 0 && (
-          <ResumoConsolidadoView
-            resumos={resumos}
-            tipoRomaneio={romaneio?.tipo_romaneio}
-            exibirMetragensExtras={exibirMetragensExtras}
-            gerarPDFResumo={gerarPDFResumo}
-            gerandoPdfResumo={gerandoPdfResumo}
-            gerarPDFDetalhado={gerarPDFDetalhado}
-            gerandoPdfDetalhado={gerandoPdfDetalhado}
-          />
-        )}
-
-        {abaAtiva !== 'resumo' && abaAtiva !== 'todos' && pacoteAtivo && (
-          <div className="glass-panel p-8 border-slate-200 dark:border-slate-800">
-            <div className="flex items-center gap-4 mb-6 pb-4 border-b border-slate-100 dark:border-slate-800">
-              <span className="bg-blue-100 dark:bg-blue-950/30 text-blue-700 dark:text-blue-400 px-4 py-2 rounded-xl text-sm font-black tracking-wider uppercase border border-blue-200 dark:border-blue-900/30">
-                Pacote {pacoteAtivo.numero_pacote}
-              </span>
-              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                Espécie:{' '}
-                <strong className="text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-850 px-2 py-1 rounded-md ml-1">
-                  {pacoteAtivo.especie || 'Sem espécie'}
-                </strong>
-              </span>
-            </div>
-            <PacoteTabelas pacote={pacoteAtivo} tipoRomaneio={romaneio?.tipo_romaneio} exibirMetragensExtras={exibirMetragensExtras} />
-          </div>
-        )}
-
-        {abaAtiva === 'todos' && (
-          <div className="space-y-8">
-            {pacotes.map(pacote => (
-              <div key={pacote.id} className="glass-panel p-8 border-slate-200 dark:border-slate-800">
-                <div className="flex items-center gap-4 mb-6 pb-4 border-b border-slate-100 dark:border-slate-800">
-                  <span className="bg-slate-100 dark:bg-slate-850 text-slate-700 dark:text-slate-350 px-4 py-2 rounded-xl text-sm font-black tracking-wider uppercase border border-slate-200 dark:border-slate-850">
-                    Pacote {pacote.numero_pacote}
-                  </span>
-                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                    Espécie: <strong className="text-slate-800 dark:text-slate-200 ml-1">{pacote.especie || 'Sem espécie'}</strong>
-                  </span>
-                </div>
-                <PacoteTabelas pacote={pacote} tipoRomaneio={romaneio?.tipo_romaneio} exibirMetragensExtras={exibirMetragensExtras} />
-              </div>
-            ))}
-          </div>
-        )}
+          📂 Todos
+        </button>
       </div>
+
+      {/* Conteúdo da Aba Consolidado */}
+      {abaAtiva === 'resumo' && pacotes.length > 0 && (
+        <ResumoConsolidadoView
+          resumos={resumos}
+          tipoRomaneio={romaneio?.tipo_romaneio}
+          exibirMetragensExtras={exibirMetragensExtras}
+          gerarPDFResumo={gerarPDFResumo}
+          gerandoPdfResumo={gerandoPdfResumo}
+          gerarPDFDetalhado={gerarPDFDetalhado}
+          gerandoPdfDetalhado={gerandoPdfDetalhado}
+        />
+      )}
+
+      {abaAtiva !== 'resumo' && abaAtiva !== 'todos' && pacoteAtivo && (
+        <div className="glass-panel p-8 border-slate-200 dark:border-slate-800">
+          <div className="flex items-center gap-4 mb-6 pb-4 border-b border-slate-100 dark:border-slate-800">
+            <span className="bg-blue-100 dark:bg-blue-950/30 text-blue-700 dark:text-blue-400 px-4 py-2 rounded-xl text-sm font-black tracking-wider uppercase border border-blue-200 dark:border-blue-900/30">
+              Pacote {pacoteAtivo.numero_pacote}
+            </span>
+            <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
+              Espécie:{' '}
+              <strong className="text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-850 px-2 py-1 rounded-md ml-1">
+                {pacoteAtivo.especie || 'Sem espécie'}
+              </strong>
+            </span>
+          </div>
+          <PacoteTabelas pacote={pacoteAtivo} tipoRomaneio={romaneio?.tipo_romaneio} exibirMetragensExtras={exibirMetragensExtras} />
+        </div>
+      )}
+
+      {abaAtiva === 'todos' && (
+        <div className="space-y-8">
+              {pacotes.map((pacote, idx) => (
+                <div key={pacote.id || `card_pct_${pacote.numero_pacote}_${idx}`} className="glass-panel p-8 border-slate-200 dark:border-slate-800">
+                  <div className="flex items-center gap-4 mb-6 pb-4 border-b border-slate-100 dark:border-slate-800">
+                    <span className="bg-slate-100 dark:bg-slate-850 text-slate-700 dark:text-slate-350 px-4 py-2 rounded-xl text-sm font-black tracking-wider uppercase border border-slate-200 dark:border-slate-850">
+                      Pacote {pacote.numero_pacote}
+                    </span>
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                      Espécie: <strong className="text-slate-800 dark:text-slate-200 ml-1">{pacote.especie || 'Sem espécie'}</strong>
+                    </span>
+                  </div>
+                  <PacoteTabelas pacote={pacote} tipoRomaneio={romaneio?.tipo_romaneio} exibirMetragensExtras={exibirMetragensExtras} />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
 
       {/* Rodapé Fixo de Ações com Etiquetas e Excel */}
       <div className="w-full mx-auto sticky bottom-6 z-40 pointer-events-none">
@@ -836,17 +837,31 @@ export default function VisualizarRomaneio() {
             </Link>
 
             <button
-              onClick={gerarPDF}
+              onClick={() => gerarPDF('padrao')}
               disabled={gerandoPdf}
-              className={`px-5 py-3 rounded-2xl font-black transition-all flex items-center gap-2 cursor-pointer text-xs ${
-                gerandoPdf
+              className={`px-5 py-3 rounded-2xl font-black transition-all flex items-center gap-2 cursor-pointer text-xs ${gerandoPdf
                   ? 'bg-emerald-500/50 text-white cursor-not-allowed'
                   : 'bg-emerald-500 hover:bg-emerald-400 text-slate-900 shadow-[0_0_20px_rgba(16,185,129,0.3)] hover:shadow-[0_0_25px_rgba(16,185,129,0.5)] hover:-translate-y-0.5'
-              }`}
+                }`}
             >
               <FileDown size={16} strokeWidth={2.5} />
               {gerandoPdf ? 'Gerando...' : 'Exportar PDF'}
             </button>
+
+            {(!romaneio.tipo_romaneio || romaneio.tipo_romaneio === 'padrao') && (
+              <button
+                onClick={() => gerarPDF('planilha')}
+                disabled={gerandoPdf}
+                className={`px-5 py-3 rounded-2xl font-black transition-all flex items-center gap-2 cursor-pointer text-xs ${gerandoPdf
+                    ? 'bg-sky-500/50 text-white cursor-not-allowed'
+                    : 'bg-sky-500 hover:bg-sky-400 text-white shadow-[0_0_20px_rgba(14,165,233,0.3)] hover:shadow-[0_0_25px_rgba(14,165,233,0.5)] hover:-translate-y-0.5'
+                  }`}
+                title="Gerar PDF no formato (paisagem) com quadro de resumo na última página"
+              >
+                <FileDown size={16} strokeWidth={2.5} />
+                PDF Planilha
+              </button>
+            )}
 
             <button
               onClick={() => setEtiquetaModalAberto(true)}

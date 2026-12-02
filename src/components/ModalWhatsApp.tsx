@@ -12,7 +12,7 @@ import {
   obterLinkWhatsApp, 
   type DadosRomaneioWhatsApp 
 } from '../utils/whatsappHelper';
-import { gerarPdfRomaneio } from '../utils/pdfGenerator';
+import { gerarPdfRomaneio, gerarPdfModeloPlanilha } from '../utils/pdfGenerator';
 import { ModalConexaoWhatsApp } from './ModalConexaoWhatsApp';
 
 // Ícone oficial SVG do WhatsApp
@@ -53,6 +53,8 @@ export const ModalWhatsApp: React.FC<ModalWhatsAppProps> = ({
   const [waStatus, setWaStatus] = useState<'disconnected' | 'connecting' | 'qr_ready' | 'connected'>('disconnected');
   const [waUser, setWaUser] = useState<{ id: string; phone: string; name?: string } | null>(null);
   const [modalConexaoAberto, setModalConexaoAberto] = useState(false);
+  const [modeloPdf, setModeloPdf] = useState<'padrao' | 'planilha'>('padrao');
+  const isTipoPadrao = !romaneio.tipo_romaneio || romaneio.tipo_romaneio === 'padrao';
 
   // Monitorar status da conexão WhatsApp (Baileys)
   useEffect(() => {
@@ -263,7 +265,9 @@ export const ModalWhatsApp: React.FC<ModalWhatsAppProps> = ({
       const fileName = `Romaneio_${numeroFormatado}_${nomeClienteLimpo}.pdf`;
 
       // 1. Gerar documento PDF
-      const pdfDoc = gerarPdfRomaneio(romaneio, pacotesFiltrados);
+      const pdfDoc = isTipoPadrao && modeloPdf === 'planilha'
+        ? gerarPdfModeloPlanilha(romaneio, pacotesFiltrados)
+        : gerarPdfRomaneio(romaneio, pacotesFiltrados);
       const base64Data = await extrairBase64DoPdf(pdfDoc);
 
       if (!base64Data) {
@@ -361,7 +365,9 @@ export const ModalWhatsApp: React.FC<ModalWhatsAppProps> = ({
       const fileName = `Romaneio_${numeroFormatado}_${nomeClienteLimpo}.pdf`;
 
       // 1. Gerar o documento PDF
-      const pdfDoc = gerarPdfRomaneio(romaneio, pacotesFiltrados);
+      const pdfDoc = isTipoPadrao && modeloPdf === 'planilha'
+        ? gerarPdfModeloPlanilha(romaneio, pacotesFiltrados)
+        : gerarPdfRomaneio(romaneio, pacotesFiltrados);
 
       // 2. Tentar salvar arquivo PDF via Electron ou fallback para download direto
       let filePathSaved = '';
@@ -567,6 +573,41 @@ export const ModalWhatsApp: React.FC<ModalWhatsAppProps> = ({
                 </span>
               </div>
             </div>
+
+            {/* Seleção do Modelo de PDF (apenas para romaneio padrão) */}
+            {isTipoPadrao && (
+              <div className="space-y-2">
+                <label className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+                  <FileText size={14} className="text-emerald-500" /> Modelo do PDF Anexo:
+                </label>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setModeloPdf('padrao')}
+                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                      modeloPdf === 'padrao'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-500 text-emerald-800 dark:text-emerald-300 shadow-xs'
+                        : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300'
+                    }`}
+                  >
+                    <span className="block text-xs font-black">Padrão (Retrato)</span>
+                    <span className="block text-[10px] opacity-75">Tabelas individuais por pacote</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setModeloPdf('planilha')}
+                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                      modeloPdf === 'planilha'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-500 text-emerald-800 dark:text-emerald-300 shadow-xs'
+                        : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300'
+                    }`}
+                  >
+                    <span className="block text-xs font-black">Modelo Planilha (Paisagem)</span>
+                    <span className="block text-[10px] opacity-75">Matriz por bitola + Resumo final</span>
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Seleção de Pacotes para Incluir no Texto */}
             <div className="space-y-3">
